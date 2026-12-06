@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10분 영어 어휘 검사</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, focused, like a quiet exam room — no clutter while answering.
+   IDEA: a stack of index flashcards; one word card at a time, a ledger of bands at the end.
+   PICTURE: the large word card itself, with a thin progress rule and band label.
+   COLOUR and TYPE: paper white / deep ink, one tomato accent for "모른다", green-free; Fraunces for the word, Noto Sans KR for UI.
+   LAYOUT: single column, card centred, two big buttons under it; results as a band ledger with bars. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14161a);--card:light-dark(#ffffff,#1f2228);--ink:light-dark(#16181c,#eceae4);--mute:light-dark(#6b6e75,#9a9da4);--line:light-dark(#dedad0,#33373e);--acc:light-dark(#d9452b,#ff6a4f);--know:light-dark(#1d3f6e,#8fb4ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:680px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+h1{font:600 clamp(28px,5vw,40px)/1.1 "Fraunces",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,0,0,.35);padding:22px}
+ol.rules{padding-left:20px;margin:14px 0 18px}ol.rules li{margin-bottom:6px}
+button{font:inherit;cursor:pointer;border-radius:12px;min-height:48px;padding:0 20px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--know);outline-offset:2px}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:18px}.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .2s}
+.word{display:flex;align-items:center;justify-content:center;min-height:clamp(180px,34vh,280px);font:600 clamp(36px,9vw,64px)/1.05 "Fraunces",Georgia,serif;text-align:center;overflow-wrap:anywhere}
+.word.pop{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(6px);opacity:.3}}
+@media(prefers-reduced-motion:reduce){.word.pop{animation:none}.bar i{transition:none}}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
+.btns button{min-height:64px;font-size:18px;font-weight:600}
+.no{border-color:var(--acc);color:var(--acc)}.yes{background:var(--know);border-color:var(--know);color:var(--card)}
+.sub{display:flex;justify-content:space-between;margin-top:12px;font-size:14px}
+.link{border:0;background:none;color:var(--mute);min-height:44px;padding:0 4px;text-decoration:underline}
+.big{font:600 clamp(40px,10vw,64px)/1 "Fraunces",Georgia,serif;margin:6px 0 4px}
+.ledger{margin:18px 0}.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row b{font-weight:600;white-space:nowrap}.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--know)}
+.row span{text-align:right;font-variant-numeric:tabular-nums}
+.rec{border-left:4px solid var(--acc);padding:10px 14px;background:var(--bg);border-radius:0 10px 10px 0;margin:14px 0}
+textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="intro">
+    <h1>10분 영어 어휘 검사</h1>
+    <p>단어를 하나씩 보고 <b>안다 / 모른다</b>만 고르세요. 약 150단어, 10분이면 끝납니다.</p>
+    <div class="card">
+      <ol class="rules">
+        <li><b>안다</b>: 뜻이 바로 떠오를 때만. "본 적은 있다"는 <b>모른다</b>입니다.</li>
+        <li>고민되면 모른다. 실제로 없는 <b>가짜 단어</b>가 섞여 있어 결과가 보정됩니다.</li>
+        <li>키보드: ← 모른다, → 안다, Backspace 되돌리기.</li>
+      </ol>
+      <button class="primary" id="start">검사 시작</button>
+    </div>
+    <p class="mute" style="margin-top:14px">빈도 구간은 COCA 등 공개 빈도 목록을 참고해 대표 단어를 고른 근사치입니다. 정확한 순위가 아니라 수준 가늠용입니다.</p>
+  </section>
+
+  <section id="test" hidden>
+    <div class="top"><span id="stage"></span><span id="clock">0:00</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="card">
+      <div class="word" id="word"></div>
+      <div class="btns"><button class="no" id="no">모른다</button><button class="yes" id="yes">안다</button></div>
+    </div>
+    <div class="sub"><button class="link" id="undo">되돌리기</button><span class="mute" id="count"></span></div>
+  </section>
+
+  <section id="result" hidden>
+    <h1>검사 결과</h1>
+    <div class="card">
+      <p class="mute">추정 어휘량 (가짜 단어 보정 후)</p>
+      <div class="big" id="vocab"></div>
+      <p class="mute" id="meta"></p>
+      <div class="rec" id="rec"></div>
+      <div class="ledger" id="ledger"></div>
+      <p><b>모른다고 답한 단어</b> <span class="mute" id="ucount"></span></p>
+      <textarea id="csv" readonly></textarea>
+      <div class="acts"><button id="copy">CSV 복사</button><button id="again">다시 검사</button></div>
+      <p class="mute" id="copied" style="margin-top:8px"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const BANDS=[
+ {name:"1천~2천",lo:1000,hi:2000,w:"afford alive arrange attach belief bother brief capture chase combine conduct crowd deliver demand depend destroy divide escape examine failure gather guilty ignore injury invest justice layer mood narrow observe permit pray proof recover rely rush settle shelter struggle threat"},
+ {name:"2천~4천",lo:2000,hi:4000,w:"abandon absorb anxious appetite ashamed bitter bless boast cabin chaos collapse consent crush deficit dense dignity embrace endure erase fragile glimpse grief harsh hostile imply inherit lean mild modest nod orbit pace portray prejudice reluctant rescue scatter sacred stumble wander"},
+ {name:"4천~6천",lo:4000,hi:6000,w:"ambiguous applaud banish bewilder blunt brittle candid cherish clumsy coerce cramp dazzle defy diligent dismal eloquent entice feeble flaw frugal gloomy grim haunt hinder indulge jolt linger lofty meager nimble notorious ominous perish plead quench rigid scorn shrewd stern tedious"},
+ {name:"6천~8천",lo:6000,hi:8000,w:"abrasive alleviate appease audacious bask belittle brazen cajole conspicuous covet culminate decipher deft disdain embezzle exasperate fervent flimsy garish gaunt gullible heed impede incessant jeer lament meticulous mundane nonchalant oblivious pensive quaint rampant recluse scrutinize solace squander succinct tenacious wane"},
+ {name:"8천~1만",lo:8000,hi:10000,w:"abate acrimony admonish amiable aplomb beguile bemoan blithe cantankerous castigate cogent connive debacle deride despot effusive expunge fastidious foible furtive glib harangue impetuous inane jaded laconic malign mollify nefarious obtuse paltry pernicious placate quagmire rancor rebuke sanctimonious spurious truculent vex"},
+ {name:"1만~1만5천",lo:10000,hi:15000,w:"abstruse alacrity anathema arcane bilk bombast bucolic capricious chicanery churlish coterie demur diatribe dilettante ebullient effrontery equivocate erudite fatuous garrulous impugn insipid inveigle lassitude loquacious mendacious obsequious officious opprobrium pedantic perfidy prevaricate recalcitrant sycophant temerity torpid vacuous vitriol pellucid umbrage"},
+ {name:"1만5천~2만",lo:15000,hi:20000,w:"abnegation adumbrate apotheosis asperity bowdlerize cavil contumely crapulent defenestrate desuetude encomium fulminate gainsay hebetude imbroglio inchoate internecine jejune lachrymose legerdemain limn lugubrious maladroit mountebank nugatory obfuscate palimpsest parsimony peripatetic perspicacious pusillanimous querulous recondite sesquipedalian solipsism tergiversate timorous vituperate excoriate fractious"}
+];
+const FAKES="brastle ventrify morgulate clendish tramplous obvesce fendicate sprindle mollicade gravulous plinctor dorvish quellian frombish stagulate".split(" ");
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+
+function reset(){
+  S={bands:BANDS.map(b=>({...b,pool:shuffle(b.w.split(" ")),used:0,yes:0,n:0})),fakes:shuffle(FAKES),fy:0,fn:0,
+     queue:[],hist:[],stage:1,bi:0,boundary:[],t0:Date.now(),total:77,done:0,unknown:[]};
+}
+function take(b,k){const out=b.pool.slice(b.used,b.used+k);b.used+=k;return out.map(w=>({w,b:S.bands.indexOf(b)}))}
+function fakes(k){return S.fakes.splice(0,k).map(w=>({w,fake:true}))}
+function loadBand(){const b=S.bands[S.bi];S.queue=shuffle([...take(b,10),...fakes(1)]);S.hist=[]}
+
+function next(){
+  if(S.queue.length){show();return}
+  if(S.stage===1){
+    const b=S.bands[S.bi],r=b.yes/b.n;
+    S.bi++;
+    if(S.bi<S.bands.length&&r>=0.3){loadBand();show();return}
+    // stage 2: boundary bands
+    let cand=S.bands.filter(x=>x.n&&x.yes/x.n>=0.4&&x.yes/x.n<=0.8);
+    if(!cand.length){const asked=S.bands.filter(x=>x.n);cand=[asked.reduce((a,x)=>Math.abs(x.yes/x.n-0.6)<Math.abs(a.yes/a.n-0.6)?x:a)]}
+    S.boundary=cand.slice(0,2);S.stage=2;
+    S.queue=shuffle(S.boundary.flatMap(b=>[...take(b,30),...fakes(4)]));S.hist=[];
+    S.total=S.done+S.queue.length;show();return;
+  }
+  finish();
+}
+function show(){
+  const it=S.queue[0],wEl=$("word");
+  wEl.textContent=it.w;wEl.classList.remove("pop");void wEl.offsetWidth;wEl.classList.add("pop");
+  $("stage").textContent=S.stage===1?`1단계 · ${S.bands[S.bi].name} 구간`:`2단계 · 경계 구간 확인`;
+  $("count").textContent=`${S.done+1} / 약 ${Math.max(S.total,S.done+S.queue.length)}`;
+  $("prog").style.width=Math.min(100,S.done/Math.max(S.total,1)*100)+"%";
+  $("undo").disabled=!S.hist.length;$("undo").style.visibility=S.hist.length?"visible":"hidden";
+}
+function answer(yes){
+  const it=S.queue.shift();if(!it)return;
+  if(it.fake){yes?S.fy++:S.fn++}else{const b=S.bands[it.b];b.n++;if(yes)b.yes++;else S.unknown.push(it)}
+  S.hist.push({it,yes});S.done++;next();
+}
+function undo(){
+  const h=S.hist.pop();if(!h)return;const it=h.it;
+  if(it.fake){h.yes?S.fy--:S.fn--}else{const b=S.bands[it.b];b.n--;if(h.yes)b.yes--;else S.unknown.pop()}
+  S.queue.unshift(it);S.done--;show();
+}
+function finish(){
+  clearInterval(S.tick);
+  const fs=S.fy+S.fn,fa=fs?S.fy/fs:0;
+  const corr=b=>{if(!b.n)return 0;const r=b.yes/b.n;return fa>=1?0:Math.max(0,Math.min(1,(r-fa)/(1-fa)))};
+  let vocab=1000;S.bands.forEach(b=>vocab+=(b.hi-b.lo)*corr(b));
+  vocab=Math.round(vocab/100)*100;
+  $("vocab").textContent=`약 ${vocab.toLocaleString()}단어`;
+  const sec=Math.round((Date.now()-S.t0)/1000);
+  $("meta").textContent=`${S.done}문항 · ${Math.floor(sec/60)}분 ${sec%60}초 · 가짜 단어 ${fs}개 중 ${S.fy}개를 "안다"고 답함`+(fa>0.2?" (보정 폭이 큽니다. 다음엔 더 엄격하게 답해 보세요)":"");
+  const start=S.bands.find(b=>b.n&&corr(b)<0.9)||S.bands[S.bands.length-1];
+  $("rec").innerHTML=`<b>덱 추천 범위:</b> 빈도 <b>${start.lo.toLocaleString()}위 ~ 20,000위</b>에서 모르는 단어만. 그보다 쉬운 구간은 대부분 알고 있어 건너뛰어도 됩니다.`;
+  $("ledger").innerHTML=S.bands.map(b=>{const p=Math.round(corr(b)*100);return `<div class="row"><b>${b.name}</b><div class="meter"><i style="width:${p}%"></i></div><span>${b.n?p+"%":"–"}</span></div>`}).join("")+`<p class="mute" style="margin-top:8px">구간별 아는 비율(보정 후). "–"는 앞 구간 결과로 건너뛴 구간입니다.</p>`;
+  $("ucount").textContent=`(${S.unknown.length}개)`;
+  $("csv").value="word,band\n"+S.unknown.map(u=>`${u.w},${S.bands[u.b].name}`).join("\n");
+  $("test").hidden=true;$("result").hidden=false;
+}
+function begin(){
+  reset();loadBand();$("intro").hidden=true;$("result").hidden=true;$("test").hidden=false;show();
+  S.tick=setInterval(()=>{const s=Math.round((Date.now()-S.t0)/1000);$("clock").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`},1000);
+}
+$("start").onclick=begin;$("again").onclick=begin;
+$("yes").onclick=()=>answer(true);$("no").onclick=()=>answer(false);$("undo").onclick=undo;
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("csv").value);$("copied").textContent="복사했습니다. Anki의 File → Import에 붙여 넣은 CSV로 쓰면 됩니다."}catch(e){$("csv").select();$("copied").textContent="자동 복사가 막혔습니다. 텍스트 상자를 선택해 직접 복사하세요."}};
+document.addEventListener("keydown",e=>{if($("test").hidden)return;if(e.key==="ArrowRight")answer(true);else if(e.key==="ArrowLeft")answer(false);else if(e.key==="Backspace"){e.preventDefault();undo()}});
+}
+</script>
+</body>
+</html>
